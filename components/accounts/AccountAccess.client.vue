@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { isAuthError, type User } from '@supabase/supabase-js'
+import { Eye, EyeClosed } from '@lucide/vue'
 
 const props = defineProps<{ audience: 'employer' | 'general' }>()
 const emit = defineEmits<{ authenticated: [] }>()
@@ -11,6 +12,8 @@ const user = shallowRef<User | null>(null)
 const mode = ref<Mode>('signin')
 const email = ref('')
 const password = ref('')
+const passwordId = useId()
+const passwordVisible = ref(false)
 const message = ref('')
 const loading = ref(true)
 const busy = ref(false)
@@ -67,6 +70,7 @@ onMounted(async () => {
 function selectMode(next: Mode) {
   mode.value = next
   password.value = ''
+  passwordVisible.value = false
   message.value = ''
 }
 
@@ -135,7 +139,18 @@ async function submit() {
       <component :is="audience === 'general' ? 'h1' : 'h2'" class="font-display text-3xl">{{ headings[mode] }}</component>
       <fieldset :disabled="busy" class="grid gap-4">
         <label>{{ audience === 'employer' ? 'Work email' : 'Email' }}<input v-model.trim="email" type="email" autocomplete="email" required></label>
-        <label v-if="mode === 'signin' || mode === 'signup'">Password<input v-model="password" type="password" :autocomplete="mode === 'signin' ? 'current-password' : 'new-password'" required></label>
+        <div v-if="mode === 'signin' || mode === 'signup'">
+          <label :for="passwordId">Password</label>
+          <div class="relative">
+            <input :id="passwordId" v-model="password" :type="passwordVisible ? 'text' : 'password'"
+              :autocomplete="mode === 'signin' ? 'current-password' : 'new-password'" autocapitalize="none" :spellcheck="false" class="!pr-12" required>
+            <button type="button" :aria-controls="passwordId" :aria-label="passwordVisible ? 'Hide password' : 'Show password'"
+              class="absolute inset-y-0 right-0 grid w-11 place-items-center rounded-r-lg text-moss hover:bg-moss/10"
+              @click="passwordVisible = !passwordVisible">
+              <component :is="passwordVisible ? EyeClosed : Eye" class="size-5" aria-hidden="true" />
+            </button>
+          </div>
+        </div>
         <button class="action justify-self-start">{{ actions[mode] }}</button>
         <div class="flex flex-wrap gap-x-4 gap-y-2">
           <button v-if="mode !== 'signin'" type="button" class="link" @click="selectMode('signin')">Back to sign in</button>
