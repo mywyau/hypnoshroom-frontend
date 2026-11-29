@@ -23,8 +23,9 @@ test('on-site applications honour verification, listing availability, ownership 
     `)
     const migrations = new URL('../supabase/migrations/', import.meta.url)
     const splitMigration = '20261129000200_split_account_types.sql'
-    for (const file of (await readdir(migrations)).filter(f => f.endsWith('.sql')).sort()) {
-      if (file !== splitMigration) await db.exec(await readFile(new URL(file, migrations), 'utf8'))
+    const files = (await readdir(migrations)).filter(f => f.endsWith('.sql')).sort()
+    for (const file of files.filter(f => f < splitMigration)) {
+      await db.exec(await readFile(new URL(file, migrations), 'utf8'))
     }
     await db.query('insert into auth.users values ($1,$2),($3,$4)', [poster,'poster@example.test',seeker,'seeker@example.test'])
     await db.query("insert into employer_profiles(owner_id,company_name) values ($1,'Studio')", [poster])
@@ -48,26 +49,34 @@ test('on-site applications honour verification, listing availability, ownership 
     await db.query('insert into auth.users(id) values ($1),($2)', [mixed,undecided])
     await db.query("insert into employer_profiles(owner_id,company_name) values ($1,'Mixed')", [mixed])
     await db.query("insert into account_cvs(owner_id,filename,cv_extension) values ($1,'old.pdf','pdf')",[mixed])
-    await db.exec(await readFile(new URL(splitMigration, migrations), 'utf8'))
+    // Send LOCK on its own, as the CLI does. One multi-statement exec would
+    // implicitly group the commands and hide a missing transaction boundary.
+    const migration = await readFile(new URL(splitMigration, migrations), 'utf8')
+    const [beforeLock, lock, afterLock] = migration.split(/^(lock table [^;]+;)/im)
+    await db.exec(beforeLock)
+    await db.query(lock)
+    await db.exec(afterLock)
+    for (const file of files.filter(f => f > splitMigration)) {
+      await db.exec(await readFile(new URL(file, migrations), 'utf8'))
+    }
     await t.test('signup selects one protected workspace and legacy activity is preserved', async () => {
       const signup = randomUUID()
+      const recruiter = randomUUID()
       await db.query("insert into auth.users(id,raw_user_meta_data) values ($1,jsonb_build_object('signup_type','engineer'))", [signup])
+      await db.query("insert into auth.users(id,raw_user_meta_data) values ($1,jsonb_build_object('signup_type','recruiter'))", [recruiter])
       await db.query("update auth.users set raw_user_meta_data=jsonb_build_object('signup_type','recruiter') where id=$1", [signup])
       const kinds = Object.fromEntries((await db.query('select user_id,kind from account_types')).rows.map(r=>[r.user_id,r.kind]))
-      assert.deepEqual(kinds, {[poster]:'recruiter',[seeker]:'engineer',[mixed]:'needs_review',[signup]:'engineer'})
-      const claim = async type => (await db.query('select choose_account_type($1) as kind',[type])).rows[0].kind
+      assert.deepEqual(kinds, {[poster]:'recruiter',[seeker]:'engineer',[mixed]:'needs_review',[signup]:'engineer',[recruiter]:'recruiter'})
+      await asUser(recruiter)
+      await db.query("insert into employer_profiles(company_name) values ('New recruiter')")
       await asUser(signup)
-      assert.equal(await claim('recruiter'),'engineer')
       assert.deepEqual((await db.query('select kind from account_types')).rows,[{kind:'engineer'}])
       await assert.rejects(db.query("update account_types set kind='recruiter'"), /permission denied/)
       await assert.rejects(db.query("insert into employer_profiles(company_name) values ('Another')"), /row-level security/)
-      await asUser(mixed)
-      assert.equal(await claim('engineer'),'needs_review')
       await asUser(undecided)
-      await assert.rejects(claim('admin'), /Choose an engineer or recruiter/)
-      assert.equal(await claim('recruiter'),'recruiter')
-      assert.equal(await claim('engineer'),'recruiter')
-      await db.query("insert into employer_profiles(company_name) values ('Agency')")
+      await assert.rejects(db.query("select choose_account_type('recruiter')"), { code: '42883' })
+      await assert.rejects(db.query("insert into account_types(user_id,kind) values ($1,'recruiter')",[undecided]), /permission denied/)
+      await assert.rejects(db.query("insert into employer_profiles(company_name) values ('Agency')"), /row-level security/)
       await db.exec('reset role; set role service_role')
       await assert.rejects(db.query("insert into account_cvs(owner_id,filename,cv_extension) values ($1,'test.pdf','pdf')",[poster]),/Engineer account required/)
       await assert.rejects(save(randomUUID(),'poster@example.test',poster),/Engineer account required/)

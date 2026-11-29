@@ -1,3 +1,5 @@
+begin;
+
 -- A user can claim one workspace. Client-editable Auth metadata is consulted only
 -- at signup. All subsequent permission checks use this protected table.
 create table public.account_types (
@@ -69,3 +71,5 @@ create trigger engineer_application before insert or update of applicant_id on p
   for each row execute function public.require_engineer_owner();
 create trigger engineer_saved_cv before insert or update of owner_id on public.account_cvs
   for each row execute function public.require_engineer_owner();
+
+commit;

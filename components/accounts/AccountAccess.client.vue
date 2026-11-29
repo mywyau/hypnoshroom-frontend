@@ -182,7 +182,7 @@ async function submit() {
       <h1 class="font-display text-3xl">{{ heading }}</h1>
       <p v-if="mode === 'signup'" class="text-sm text-ink/75">{{ signupType === 'engineer' ? 'Save a CV, apply for roles and track your applications.' : 'Post roles for your organisation or clients and review the applications you receive.' }}</p>
       <fieldset :disabled="busy" class="grid gap-4">
-        <label>{{ type === 'recruiter' ? 'Work email' : 'Email' }}<input v-model.trim="email" type="email" autocomplete="email" required></label>
+        <label>Email<input v-model.trim="email" type="email" autocomplete="email" required></label>
         <div v-if="mode === 'signin' || mode === 'signup'">
           <label :for="passwordId">Password</label>
           <div class="relative">
@@ -206,7 +206,7 @@ async function submit() {
           </template>
         </div>
       </fieldset>
-      <NuxtLink v-if="loginType" to="/login" class="link mt-4 inline-block">Choose a different account type</NuxtLink>
+      <NuxtLink v-if="loginType" to="/login" class="link mt-4 inline-block">Back to sign-in options</NuxtLink>
     </form>
     <p role="status" class="mt-4">{{ message }}</p>
   </div>
