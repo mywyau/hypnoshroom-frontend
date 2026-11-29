@@ -1,9 +1,9 @@
 interface PageSeoOptions {
-  title: string
-  description: string
-  path?: string
+  title: MaybeRefOrGetter<string>
+  description: MaybeRefOrGetter<string>
+  path?: MaybeRefOrGetter<string>
   type?: 'website' | 'article'
-  robots?: string
+  robots?: MaybeRefOrGetter<string>
   breadcrumbs?: Array<{ name: string; path: string }>
   schema?: Record<string, unknown>
 }
@@ -19,7 +19,7 @@ export const usePageSeo = ({
   breadcrumbs = [],
   schema,
 }: PageSeoOptions) => {
-  const url = `${siteUrl}${path}`
+  const url = computed(() => `${siteUrl}${toValue(path)}`)
   useSeoMeta({
     title,
     description,

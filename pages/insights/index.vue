@@ -62,10 +62,15 @@ const paginationTarget = (page: number) => ({
   },
 })
 
+const router = useRouter()
+const archiveTitle = computed(() => selectedTopic.value === 'All' ? 'Software Engineering Articles' : `${selectedTopic.value} Articles`)
 usePageSeo({
-  title: 'Software Engineering Articles | Hypnoshroom',
-  description: 'Technical articles about Scala, Java, TypeScript, Python, testing, APIs, JVM upgrades and maintaining production software.',
-  path: '/insights',
+  title: () => `${archiveTitle.value}${currentPage.value > 1 ? ` – Page ${currentPage.value}` : ''} | Hypnoshroom`,
+  description: () => selectedTopic.value === 'All'
+    ? 'Technical articles about Scala, Java, TypeScript, Python, testing, APIs, JVM upgrades and maintaining production software.'
+    : `Explore Hypnoshroom’s articles on ${selectedTopic.value}, with examples from software engineering practice.`,
+  path: () => router.resolve(paginationTarget(currentPage.value)).href,
+  robots: () => selectedTopic.value === 'All' ? 'index, follow' : 'noindex, follow',
 })
 </script>
 

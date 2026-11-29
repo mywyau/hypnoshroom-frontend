@@ -63,7 +63,7 @@ Private variables are available only to the Nuxt server. Variables prefixed with
 | `NUXT_PUBLIC_TURNSTILE_SITE_KEY` | Recommended | Public Cloudflare Turnstile widget key. |
 | `NUXT_TURNSTILE_SECRET_KEY` | Recommended | Private key used to validate Turnstile responses on the server. |
 
-Configure both Turnstile variables together. Supplying only the secret prevents submissions because the browser cannot display a challenge; supplying only the site key displays a challenge that the server does not verify.
+Configure both Turnstile variables together. The endpoint returns HTTP 503 when only one key is configured.
 
 ## Configure the contact form
 

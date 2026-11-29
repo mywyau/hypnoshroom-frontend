@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { loadTurnstile } from '~/utils/loadTurnstile'
 import { services } from '~/data/services'
 
 interface EnquiryFormData {
@@ -15,12 +16,6 @@ interface EnquiryError {
   }
 }
 
-declare global {
-  interface Window {
-    turnstile?: { reset: () => void }
-  }
-}
-
 const route = useRoute()
 const config = useRuntimeConfig()
 const requestedService = Array.isArray(route.query.service) ? route.query.service[0] : route.query.service
@@ -28,15 +23,50 @@ const selectedService = services.find(service => service.slug === requestedServi
 const turnstileSiteKey = config.public.turnstileSiteKey
 const contactEmail = config.public.contactEmail
 
-if (turnstileSiteKey) {
-  useHead({
-    script: [{
-      src: 'https://challenges.cloudflare.com/turnstile/v0/api.js',
-      async: true,
-      defer: true,
-    }],
-  })
+const verificationContainer = ref<HTMLElement | null>(null)
+const verificationToken = ref('')
+const verificationProblem = ref('')
+let widget: string | undefined
+
+async function startVerification() {
+  verificationToken.value = ''
+  verificationProblem.value = ''
+  try {
+    const api = await loadTurnstile()
+    if (!verificationContainer.value) return
+    if (widget !== undefined) {
+      api.reset(widget)
+      return
+    }
+    widget = api.render(verificationContainer.value, {
+      sitekey: turnstileSiteKey,
+      action: 'contact',
+      theme: 'light',
+      callback(token) {
+        verificationToken.value = token
+        verificationProblem.value = ''
+      },
+      'error-callback'() {
+        verificationToken.value = ''
+        verificationProblem.value = 'Verification could not be completed.'
+      },
+      'expired-callback'() {
+        verificationToken.value = ''
+        verificationProblem.value = 'Your verification expired.'
+      },
+      'timeout-callback'() {
+        verificationToken.value = ''
+        verificationProblem.value = 'Verification timed out.'
+      },
+    })
+  } catch {
+    verificationProblem.value = 'The verification widget could not load.'
+  }
 }
+onMounted(() => { if (turnstileSiteKey) startVerification() })
+onBeforeUnmount(() => {
+  if (widget !== undefined) window.turnstile?.remove(widget)
+})
 
 const form = reactive<EnquiryFormData>({
   name: '', company: '', email: '', project: '', engagementType: selectedService?.title || '',
@@ -51,13 +81,12 @@ const limits = {
 const status = ref<'idle' | 'submitting' | 'success' | 'error'>('idle')
 const errorMessage = ref('')
 
-const submitEnquiry = async (event: SubmitEvent) => {
-  if (status.value === 'submitting') return
+const submitEnquiry = async () => {
+  if (status.value !== 'idle' && status.value !== 'error') return
+  if (turnstileSiteKey && !verificationToken.value) return
 
   status.value = 'submitting'
   errorMessage.value = ''
-  const formElement = event.currentTarget as HTMLFormElement
-  const turnstileToken = String(new FormData(formElement).get('cf-turnstile-response') || '')
 
   try {
     await $fetch('/api/enquiry', {
@@ -65,7 +94,7 @@ const submitEnquiry = async (event: SubmitEvent) => {
       body: {
         ...form,
         website: website.value,
-        turnstileToken,
+        turnstileToken: verificationToken.value,
       },
     })
 
@@ -80,7 +109,7 @@ const submitEnquiry = async (event: SubmitEvent) => {
     const enquiryError = error as EnquiryError
     errorMessage.value = enquiryError.data?.statusMessage || 'Your enquiry could not be sent. Please try again later.'
     status.value = 'error'
-    window.turnstile?.reset()
+    if (turnstileSiteKey) await startVerification()
   }
 }
 </script>
@@ -121,15 +150,15 @@ const submitEnquiry = async (event: SubmitEvent) => {
         <p id="project-limit" class="mt-2 text-right text-xs text-ink/45" aria-live="polite">{{ form.project.length.toLocaleString() }} / {{ limits.project.toLocaleString() }} characters</p>
       </div>
     </div>
-    <div
-      v-if="turnstileSiteKey"
-      class="cf-turnstile mt-7"
-      :data-sitekey="turnstileSiteKey"
-      data-action="contact"
-      data-theme="light"
-    />
+    <div v-if="turnstileSiteKey && status !== 'success'" class="mt-7">
+      <div ref="verificationContainer" />
+      <p v-if="!verificationToken" role="status" class="mt-2 text-sm text-ink/75">
+        {{ verificationProblem || 'Waiting for verification…' }}
+        <button v-if="verificationProblem" type="button" class="ml-1 text-moss underline" @click="startVerification">Retry verification</button>
+      </p>
+    </div>
     <div class="mt-7 flex flex-col items-start gap-4 sm:flex-row sm:items-center">
-      <AppButton :disabled="status === 'submitting' || status === 'success'">
+      <AppButton :disabled="status === 'submitting' || status === 'success' || Boolean(turnstileSiteKey && !verificationToken)">
         {{ status === 'submitting' ? 'Sending…' : status === 'success' ? 'Enquiry sent' : 'Send enquiry' }}
       </AppButton>
       <p v-if="contactEmail" class="text-xs leading-5 text-ink/50">

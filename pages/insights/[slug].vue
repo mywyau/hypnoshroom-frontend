@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { getArticle } from '~/data/articles'
+import { articles, getArticle } from '~/data/articles'
 import { formatArticleDate } from '~/utils/formatArticleDate'
 
 const route = useRoute()
@@ -9,6 +9,9 @@ const article = getArticle(slug || '')
 if (!article) {
   throw createError({ statusCode: 404, statusMessage: 'Article not found' })
 }
+const topicArticles = articles.filter(item => item.topic === article.topic)
+const position = topicArticles.indexOf(article)
+const relatedArticles = topicArticles.slice(position + 1).concat(topicArticles.slice(0, position)).slice(0, 2)
 
 usePageSeo({
   title: `${article.seoTitle || article.title} | Hypnoshroom`,
@@ -70,6 +73,12 @@ usePageSeo({
           <ArticleCodeBlock v-if="section.code" :code="section.code" />
         </section>
       </div>
+      <nav v-if="relatedArticles.length" aria-label="Related articles" class="article-reading-measure mt-12 border-t border-line pt-6">
+        <h2 class="font-display text-2xl">More on {{ article.topic }}</h2>
+        <ul class="mt-3 space-y-2">
+          <li v-for="related in relatedArticles" :key="related.slug"><NuxtLink :to="`/insights/${related.slug}`" class="text-moss underline">{{ related.title }}</NuxtLink></li>
+        </ul>
+      </nav>
     </div>
   </article>
 </template>

@@ -23,6 +23,7 @@ usePageSeo({
   title: 'Find an engineering job | Hypnoshroom',
   description: 'Explore UK engineering contracts, permanent jobs and fixed-term roles. Compare a contract day rate with a salary offer.',
   path: '/find-a-job',
+  robots: boardsComingSoon ? 'noindex, follow' : 'index, follow',
 })
 </script>
 

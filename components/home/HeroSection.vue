@@ -17,7 +17,7 @@ const paths = [
 
 <template>
   <div class="page-shell py-8 sm:py-14 lg:py-20">
-    <h1 class="sr-only">Hypnoshroom engineering jobs and consultancy</h1>
+    <h1 class="sr-only">Hypnoshroom software engineering consultancy and UK contractor tools</h1>
     <div class="grid gap-5 md:grid-cols-2 lg:gap-7">
       <section v-for="path in paths" :key="path.action.to" class="entry-card relative flex flex-col rounded-3xl border p-6 sm:p-9 lg:min-h-[26rem] lg:p-12">
         <p class="mb-5 text-xs font-semibold uppercase tracking-[0.16em]">{{ path.audience }}</p>

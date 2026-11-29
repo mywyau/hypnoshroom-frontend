@@ -1,5 +1,5 @@
 <script setup lang="ts">
-usePageSeo({ title: 'UK Contractor Intelligence | Hypnoshroom', path: '/contractor-intelligence',
+usePageSeo({ title: 'UK Contractor Calculators – Salary vs Day Rate and IR35 | Hypnoshroom', path: '/contractor-intelligence',
   description: 'Compare permanent employment, an umbrella contract or an outside-IR35 limited company. Explore UK take-home pay, pension funding and the cash impact of gaps between assignments.' })
 </script>
 <template>

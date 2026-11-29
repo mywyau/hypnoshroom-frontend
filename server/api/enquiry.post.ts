@@ -109,6 +109,10 @@ export default defineEventHandler(async (event) => {
   }
 
   const config = useRuntimeConfig(event)
+  if (Boolean(config.public.turnstileSiteKey) !== Boolean(config.turnstileSecretKey)) {
+    console.error('Contact form Turnstile configuration is incomplete.')
+    throw createError({ statusCode: 503, statusMessage: 'Verification is temporarily unavailable. Please try again later.' })
+  }
   if (config.turnstileSecretKey) {
     const turnstileToken = requiredText(body.turnstileToken, 'Verification', limits.turnstileToken)
     let verification: TurnstileResponse

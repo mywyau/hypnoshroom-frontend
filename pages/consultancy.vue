@@ -1,8 +1,8 @@
 <script setup lang="ts">
 usePageSeo({
-  title: 'Engineering Consultancy | Hypnoshroom',
+  title: 'Scala & Software Engineering Consultancy | Hypnoshroom',
   path: '/consultancy',
-  description: 'Explore technical reviews, embedded engineering support and scoped software delivery for teams working with Scala, Java, TypeScript and Python.',
+  description: 'Get an independent codebase review, embedded Scala or backend engineering support, or scoped software delivery for your UK engineering team.',
 })
 </script>
 
