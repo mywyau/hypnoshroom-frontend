@@ -39,9 +39,11 @@ async function reload() {
   }
 }
 
-async function saveListing({ id, ...payload }: EmployerContract) {
+async function saveListing({ id, fully_onsite, ...fields }: EmployerContract) {
   const initial = existingListing.value
   if (props.editId && !initial) throw new Error('The listing is unavailable.')
+  // Use the database default for new location-only, remote and hybrid listings.
+  const payload = fully_onsite || initial?.fully_onsite ? { ...fields, fully_onsite } : fields
   if (!company.value) {
     await client.from('employer_profiles').upsert({ company_name: payload.company_name }, {
       onConflict: 'owner_id', ignoreDuplicates: true,

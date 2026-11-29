@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { SavedCv } from '~/domain/applications/cv'
 import type { PublicContract } from '~/domain/employers/contract'
 const props = defineProps<{ listing: PublicContract }>()
 const { user, headers, failure } = useApplicationIdentity()
@@ -8,14 +9,21 @@ const cv = shallowRef<File | null>(null)
 const busy = ref(false)
 const message = ref('')
 const receipt = ref<ApplicationReceipt>()
-function chooseFile(event: Event) {
-  const input = event.target as HTMLInputElement
-  cv.value = input.files?.[0] ?? null
-  input.setCustomValidity(cv.value && cv.value.size > 3 * 1024 * 1024 ? 'Choose a PDF up to 3 MB.' : '')
-  input.reportValidity()
-}
+const saved = ref<SavedCv | null>(null)
+const choice = ref<'saved' | 'upload'>('upload')
+const checking = ref(Boolean(user.value?.email_confirmed_at))
+const lookupError = ref(false)
+onMounted(async () => {
+  if (!checking.value) return
+  try {
+    const data = await $fetch<{ cv: SavedCv | null }>('/api/account/cv', { headers: await headers() })
+    saved.value = data.cv
+    if (saved.value) choice.value = 'saved'
+  } catch { lookupError.value = true }
+  finally { checking.value = false }
+})
 async function submit() {
-  if (busy.value || !cv.value) return
+  if (busy.value || checking.value || (choice.value === 'saved' ? !saved.value : !cv.value)) return
   busy.value = true
   message.value = ''
   try {
@@ -25,7 +33,8 @@ async function submit() {
     data.set('role', props.listing.title)
     data.set('name', name.value.trim())
     data.set('message', note.value.trim())
-    data.set('cv', cv.value)
+    if (choice.value === 'saved' && saved.value) data.set('saved_cv_id', saved.value.id)
+    else if (cv.value) data.set('cv', cv.value)
     receipt.value = await $fetch<ApplicationReceipt>('/api/applications', { method: 'POST', headers: await headers(), body: data })
     cv.value = null
     note.value = ''
@@ -38,10 +47,19 @@ async function submit() {
   <p v-if="receipt" role="status">Application submitted for <strong>{{ receipt.role_title }}</strong> to {{ receipt.recipient }} on {{ formatArticleDate(receipt.submitted_at.slice(0,10)) }}.</p>
   <form v-else @submit.prevent="submit">
     <label>Your name<input v-model.trim="name" autocomplete="name" maxlength="140" required pattern=".*\S.*"></label>
-    <label>CV (PDF, up to 3 MB)<input type="file" accept=".pdf,application/pdf" required @change="chooseFile"></label>
+    <p v-if="checking" role="status">Checking for a saved CV…</p>
+    <template v-else>
+      <p v-if="lookupError" role="status">Your saved CV could not be loaded. You can upload a file for this role.</p>
+      <fieldset v-if="saved" class="grid gap-2">
+        <legend class="mb-2 font-semibold">CV for this application</legend>
+        <label class="flex items-center gap-2"><input v-model="choice" name="application-cv-choice" type="radio" class="!m-0 !inline !w-auto" value="saved"> Use saved CV · {{ saved.filename }}</label>
+        <label class="flex items-center gap-2"><input v-model="choice" name="application-cv-choice" type="radio" class="!m-0 !inline !w-auto" value="upload" @change="cv = null"> Upload a different CV</label>
+      </fieldset>
+      <CvFileInput v-if="choice === 'upload'" v-model="cv" label="CV" />
+    </template>
     <label>Message (optional)<textarea v-model="note" maxlength="3000" rows="4" /></label>
     <p class="text-sm">The poster for {{ listing.company_name }} will receive your details and CV. You can withdraw from Your applications. <NuxtLink to="/privacy" class="link">Privacy notice</NuxtLink></p>
-    <button class="action justify-self-start" :disabled="busy">{{ busy ? 'Submitting…' : 'Submit application' }}</button>
+    <button class="action justify-self-start" :disabled="busy || checking">{{ busy ? 'Submitting…' : 'Submit application' }}</button>
     <p v-if="message" role="alert">{{ message }}</p>
   </form>
 </template>

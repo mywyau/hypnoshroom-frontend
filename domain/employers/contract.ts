@@ -25,6 +25,7 @@ export interface ContractBrief {
   employment_type: EmploymentType
   fully_remote: boolean
   hybrid: boolean
+  fully_onsite: boolean
   discipline: string | null
   languages: string[]
   other_language: string | null
@@ -72,6 +73,7 @@ export function advertisedPay(listing: ContractBrief) {
 }
 
 export function workLocation(listing: ContractBrief) {
+  if (listing.fully_onsite) return 'Fully on-site · ' + listing.location
   if (listing.hybrid) return 'Hybrid · ' + listing.location
   if (!listing.fully_remote) return listing.location
   return /^(fully remote|100% remote|remote)$/i.test(listing.location.trim()) ? 'Fully remote' : 'Fully remote · ' + listing.location

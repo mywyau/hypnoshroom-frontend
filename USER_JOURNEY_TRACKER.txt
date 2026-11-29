@@ -1,0 +1,55 @@
+Hypnoshroom job board | User journey tracker
+
+Use [ ] for open, [~] for in progress and [x] for verified.
+Tick each item after checking it through the candidate, employer or admin UI.
+
+First milestone
+An employer sees one new applicant, opens the application and marks it Reviewed.
+The candidate returns to Your applications and sees Reviewed. Start with that
+round trip across sections 1 and 2. Save and resume a draft is the next priority.
+
+1. Employer reviews applicants
+   Today an employer opens each listing's inbox to find applications and can
+   download a CV or email the applicant. Review progress is not recorded.
+   [ ] Show new and total application counts beside each listing.
+   [ ] Let the employer mark an application Reviewed, Shortlisted or Declined.
+   [ ] Explain which updates candidates will see before the employer saves them.
+   Check with two listings. Reviewing an applicant updates the correct listing's
+   new count, keeps its total and preserves the decision after a refresh.
+
+2. Candidate revisits an on-site application
+   Today Your applications shows the role, company and submission date and
+   allows withdrawal. Revisiting the role offers the application form again.
+   [ ] Show Applied and a View your application link to an identified applicant
+       who has already submitted for that role.
+   [ ] Show the submitted message, date, current status and withdrawal action
+       in the application detail. Link to the role brief while it is available.
+   Check as a signed-in applicant and as a returning guest with a verified
+   email. Each can reopen their own submission and see a saved review update.
+
+3. Employer saves and resumes a partial listing
+   Today Save draft appears only on the last step of the four-step form.
+   [ ] Offer Save and exit from the first step onwards.
+   [ ] Offer Resume draft from the employer's listings and restore saved fields.
+   [ ] Enforce the required pay, discipline and application details on submission.
+   Check by saving a role before its pay is known. Return in a new session,
+   resume the draft, complete the terms and submit the same listing for review.
+
+4. Candidate finds, saves and compares roles
+   Today pay is visible in results. The role's link back to the board drops
+   the search filters, and there is no shortlist for candidates.
+   [ ] Filter contract roles by minimum day rate and permanent or temporary
+       jobs by salary. Define how salary ranges and unspecified rates match.
+   [ ] Let a candidate save a role, find it again and remove it from saved roles.
+   [ ] Return from a role to the same filtered results and page.
+   Check on both boards. Filter a search, open and save a role, return to the
+   same results, then reopen the role from the saved list.
+
+5. Reviewer requests changes and employer resubmits
+   Today a reviewer can return a listing to draft. The employer sees Draft
+   without an explanation of what needs to change.
+   [ ] Let the reviewer enter a reason when requesting changes.
+   [ ] Show Changes requested and the reviewer's note in the employer workspace.
+   [ ] Offer Edit and resubmit on that listing.
+   Check by requesting a correction, signing in as the poster, fixing the brief
+   and confirming that the revised listing returns to the reviewer's queue.

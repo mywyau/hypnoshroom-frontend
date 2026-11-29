@@ -30,6 +30,12 @@ test('on-site applications honour verification, listing availability, ownership 
     await db.query(`insert into employer_contracts(id,owner_id,employment_type,title,location,description,
       closes_on,salary_gbp,salary_max_gbp,discipline,status,apply_onsite)
       values ($1,$2,'permanent','Engineer','UK','Build software',current_date+2,60000,70000,'Backend','published',true)`, [job,poster])
+    const arrangement = () => db.query('select fully_onsite from open_employer_listings where id=$1', [job])
+    assert.equal((await arrangement()).rows[0].fully_onsite, false)
+    await db.query('update employer_contracts set fully_onsite=true where id=$1', [job])
+    assert.equal((await arrangement()).rows[0].fully_onsite, true)
+    await assert.rejects(db.query('update employer_contracts set hybrid=true where id=$1', [job]), /listing_work_arrangement_check/)
+    await assert.rejects(db.query('update employer_contracts set fully_remote=true where id=$1', [job]), /listing_work_arrangement_check/)
     const save = (id, email, account = null) => db.query(`insert into role_applications
       (id,listing_id,applicant_id,email,applicant_name,role_title,recipient) values ($1,$2,$3,$4,'Candidate','Engineer','Studio')`, [id,job,account,email])
     const asUser = async id => db.exec("reset role; set role authenticated; set request.jwt.claim.sub = '" + id + "'")
@@ -51,6 +57,20 @@ test('on-site applications honour verification, listing availability, ownership 
     await assert.rejects(inbox(), /permission denied/)
     assert.deepEqual((await db.query('select apply_onsite from open_employer_listings')).rows, [{apply_onsite:true}])
     await db.exec('reset role')
+    const storeVersion = async extension => (await db.query(
+      "insert into account_cvs(owner_id,filename,cv_extension) values ($1,$2,$3) returning id",
+      [seeker, 'CV.' + extension, extension])).rows[0].id
+    const activate = (owner, id) => db.query('select activate_account_cv($1,$2)', [owner, id])
+    const original = await storeVersion('doc')
+    await activate(seeker, original)
+    const replacement = await storeVersion('docx')
+    await assert.rejects(activate(poster, replacement), /no longer available/)
+    await asUser(seeker)
+    await assert.rejects(db.query('select * from account_cvs'), /permission denied/)
+    await assert.rejects(activate(seeker, replacement), /permission denied/)
+    await db.exec('reset role')
+    await activate(seeker, replacement)
+    assert.deepEqual((await db.query('select id from account_cvs where active')).rows, [{id:replacement}])
     const pending = randomUUID()
     await save(pending,'guest@example.test')
     await db.query("update employer_contracts set status='closed' where id=$1",[job])
@@ -62,10 +82,13 @@ test('on-site applications honour verification, listing availability, ownership 
     await db.query('delete from auth.users where id=$1',[seeker])
     await db.query('delete from auth.users where id=$1',[poster])
     assert.deepEqual(await inbox(), [])
-    assert.deepEqual(new Set((await db.query('select application_id from application_cv_removals')).rows.map(r=>r.application_id)),new Set([app,pending]))
+    assert.deepEqual(new Set((await db.query('select application_id from application_cv_removals')).rows.map(r=>r.application_id)),new Set([app,pending,original,replacement]))
+    assert.deepEqual((await db.query('select cv_extension from application_cv_removals where application_id=$1',[original])).rows,[{cv_extension:'doc'}])
+    assert.deepEqual((await db.query('select cv_extension from application_cv_removals where application_id=$1',[replacement])).rows,[{cv_extension:'docx'}])
+    assert.deepEqual((await db.query('select id from account_cvs')).rows,[])
     const [bucket] = (await db.query('select * from storage.buckets')).rows
     assert.equal(bucket.public,false)
-    assert.deepEqual(bucket.allowed_mime_types,['application/pdf'])
+    assert.deepEqual(bucket.allowed_mime_types,['application/pdf','application/msword','application/vnd.openxmlformats-officedocument.wordprocessingml.document'])
 
     const request = () => db.query("select request_application_code('guest@example.test','digest','source') as ok")
     const verify = hash => db.query("select verify_application_code('guest@example.test',$1,'session') as ok",[hash])

@@ -15,7 +15,7 @@ const selectedLanguages = computed(() => {
 })
 const filters = computed(() => {
   const result: Record<string, string | string[]> = {}
-  for (const key of ['q', 'location', 'ir35', 'discipline', 'remote', 'hybrid', 'employment']) {
+  for (const key of ['q', 'location', 'ir35', 'discipline', 'remote', 'hybrid', 'onsite', 'employment']) {
     const value = route.query[key]
     if (typeof value === 'string' && value.trim()) result[key] = value.trim()
   }
@@ -61,7 +61,7 @@ const { data, error, status, refresh } = await useFetch<{ listings: PublicContra
         <fieldset>
           <legend class="mb-1 text-sm font-semibold">Work arrangement</legend>
           <div class="flex flex-wrap gap-2">
-            <label v-for="(label, key) in { remote: 'Fully remote', hybrid: 'Hybrid' }" :key="key" class="relative cursor-pointer">
+            <label v-for="(label, key) in { remote: 'Fully remote', hybrid: 'Hybrid', onsite: 'Fully on-site' }" :key="key" class="relative cursor-pointer">
               <input type="checkbox" role="switch" :name="key" value="1" :checked="filters[key] === '1'" class="peer sr-only">
               <span class="inline-flex min-h-11 items-center rounded-lg border border-line px-3 text-sm font-semibold peer-checked:border-moss peer-checked:bg-moss peer-checked:text-white peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-moss">{{ label }}</span>
             </label>

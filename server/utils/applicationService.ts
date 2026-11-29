@@ -3,7 +3,6 @@ import { createClient } from '@supabase/supabase-js'
 import { createError, getHeader, setHeader, type H3Event } from 'h3'
 
 export const cvBucket = 'application-cvs'
-export const maxCvBytes = 3 * 1024 * 1024
 
 export function applicationService(event?: H3Event) {
   const config = useRuntimeConfig(event)
@@ -63,4 +62,11 @@ export function applicationId(value: unknown) {
     throw createError({ statusCode: 400, statusMessage: 'Invalid application or listing.' })
   }
   return value
+}
+
+export async function accountCvRequest(event: H3Event) {
+  const db = applicationRequest(event)
+  const identity = await applicationIdentity(event, db)
+  if (!identity.id) throw createError({ statusCode: 403, statusMessage: 'Sign in to manage your saved CV.' })
+  return { db, owner: identity.id }
 }

@@ -24,6 +24,10 @@ if (import.meta.client && enabled) {
           </dl>
           <AccountProfileForm :key="user.id" :user="user" />
         </section>
+        <section v-if="user.email_confirmed_at" aria-labelledby="cv-title" class="mt-6 rounded-2xl border border-line bg-white/50 p-5 sm:p-7">
+          <h2 id="cv-title">Saved CV</h2>
+          <AccountCv :key="user.id" />
+        </section>
         <section v-if="user.email" aria-labelledby="deletion-title" class="mt-6 rounded-2xl border border-line p-5 sm:p-7">
           <h2 id="deletion-title">Account deletion</h2>
           <DeleteAccountForm :key="user.id + '-delete'" :email="user.email" />

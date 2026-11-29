@@ -28,7 +28,7 @@ async function download(id: string) {
     const url = URL.createObjectURL(await response.blob())
     const link = document.createElement('a')
     link.href = url
-    link.download = 'CV-' + id + '.pdf'
+    link.download = response.headers.get('Content-Disposition')?.match(/filename="([^"]+)"/)?.[1] || 'CV'
     link.click()
     setTimeout(() => URL.revokeObjectURL(url), 1000)
   } catch { error.value = 'CV unavailable. Refresh the inbox.' }

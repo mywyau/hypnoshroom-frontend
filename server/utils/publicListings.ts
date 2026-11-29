@@ -42,8 +42,13 @@ export async function searchListings(event: H3Event, type: BoardType) {
   const language = query.language
   const selectedLanguages = Array.isArray(language) ? language : language ? [language] : []
   const employment = term('employment')
-  const remote = term('remote')
-  const hybrid = term('hybrid')
+  const arrangementColumns = { remote: 'fully_remote', hybrid: 'hybrid', onsite: 'fully_onsite' }
+  const arrangements: string[] = []
+  for (const [key, column] of Object.entries(arrangementColumns)) {
+    const value = term(key)
+    if (value && value !== '1') throw createError({ statusCode: 400, statusMessage: 'Invalid role filter' })
+    if (value) arrangements.push(column)
+  }
   const filters: Record<string, string> = {}
   if (keyword) {
     // PostgreSQL's ***= prefix matches the entire input literally, including C++ and .NET.
@@ -54,7 +59,7 @@ export async function searchListings(event: H3Event, type: BoardType) {
     if (taggedLanguage) matches.push('languages.cs.{' + taggedLanguage + '}')
     filters.or = '(' + matches.join(',') + ')'
   }
-  if ((discipline && !disciplines.includes(discipline)) || selectedLanguages.some(item => !languageChoices.includes(item)) || [remote, hybrid].some(flag => flag && flag !== '1')) {
+  if ((discipline && !disciplines.includes(discipline)) || selectedLanguages.some(item => !languageChoices.includes(item))) {
     throw createError({ statusCode: 400, statusMessage: 'Invalid role filter' })
   }
   if (employment) {
@@ -64,9 +69,8 @@ export async function searchListings(event: H3Event, type: BoardType) {
     filters.employment_type = 'eq.' + employment
   }
   const groups: string[] = []
-  if (remote && hybrid) groups.push('or(fully_remote.is.true,hybrid.is.true)')
-  else if (remote) filters.fully_remote = 'is.true'
-  else if (hybrid) filters.hybrid = 'is.true'
+  if (arrangements.length === 1) filters[arrangements[0]] = 'is.true'
+  if (arrangements.length > 1) groups.push('or(' + arrangements.map(column => column + '.is.true').join(',') + ')')
   if (discipline) filters.discipline = 'eq.' + discipline
   if (selectedLanguages.length) {
     const matches = [...new Set(selectedLanguages)].map(item =>
@@ -82,7 +86,7 @@ export async function searchListings(event: H3Event, type: BoardType) {
     filters.ir35 = 'eq.' + ir35
   }
   const rows = await readListings(type, {
-    ...filters, select: 'id,company_name,title,location,duration,day_rate_gbp,ir35,closes_on,employment_type,fully_remote,hybrid,discipline,languages,other_language,salary_gbp,salary_max_gbp',
+    ...filters, select: 'id,company_name,title,location,duration,day_rate_gbp,ir35,closes_on,employment_type,fully_remote,hybrid,fully_onsite,discipline,languages,other_language,salary_gbp,salary_max_gbp',
     order: 'created_at.desc,id.asc', offset: (page - 1) * 20, limit: 21,
   })
   return { listings: rows.slice(0, 20), hasNext: rows.length > 20 }
