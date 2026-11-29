@@ -165,7 +165,7 @@ async function submit() {
         <NuxtLink to="/login/engineer" class="sign-in-card group">
           <span class="font-display text-3xl">Engineers</span>
           <span class="mb-8 mt-2">Apply for jobs and track your applications.</span>
-          <span class="mt-auto inline-flex items-center gap-2 rounded-full bg-paper px-4 py-2 font-semibold text-moss group-hover:underline">
+          <span class="mt-auto inline-flex items-center gap-2 rounded-full bg-paper px-4 py-2 font-semibold text-moss group-hover:bg-moss group-hover:text-white group-hover:underline group-focus-visible:bg-moss group-focus-visible:text-white">
             Engineer sign-in <ArrowRight class="size-4" aria-hidden="true" />
           </span>
         </NuxtLink>
@@ -215,15 +215,17 @@ async function submit() {
 <style scoped>
 .sign-in-card {
   --accent: theme('colors.moss');
+  --active-tint: 32%;
   @apply flex flex-col items-start rounded-2xl border-2 border-transparent bg-moss p-6 text-white sm:p-8;
 }
 .sign-in-card--employer {
   --accent: theme('colors.plum');
+  --active-tint: 10%;
   @apply border-line bg-white/50 text-ink;
 }
 .sign-in-card:is(:hover, :focus-visible) {
   @apply text-ink;
-  background-color: color-mix(in srgb, var(--accent) 10%, theme('colors.paper'));
+  background-color: color-mix(in srgb, var(--accent) var(--active-tint), theme('colors.paper'));
   border-color: var(--accent);
   box-shadow: 0 0 24px color-mix(in srgb, var(--accent) 35%, transparent);
 }
