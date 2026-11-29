@@ -53,6 +53,7 @@ export function isConsultancyPath(path: string) {
 
 export function useSectionSidebar() {
   const user = useAccountUser()
+  const { kind } = useAccountType()
   const route = useRoute()
   return computed(() => {
     if (isConsultancyPath(route.path)) return { label: 'Consultancy section', links: consultancyLinks, action: contact }
@@ -61,9 +62,12 @@ export function useSectionSidebar() {
     }
     if (!import.meta.dev || !user.value) return null
     if (route.name === 'account' || route.name === 'applications') {
-      return { label: 'Your account', links: accountLinks, action: null }
+      if (kind.value === 'engineer') return { label: 'Engineer account', links: accountLinks, action: null }
+      if (kind.value === 'recruiter') return { label: 'Recruiter account', links: [accountLinks[0], yourListings, postRole], action: null }
+      return null
     }
     if (route.path.split('/')[1] !== 'employers' && route.name !== 'admin-listings') return null
+    if (kind.value !== 'recruiter') return null
     const links = user.value.app_metadata.listing_admin === true ? [...employerWorkspace, reviewListings] : employerWorkspace
     return { label: 'Employer workspace', links, action: null }
   })

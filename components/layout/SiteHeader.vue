@@ -9,10 +9,11 @@ const accountPath = computed(() => {
   if (!import.meta.dev) return
   if (isConsultancyPath(route.path)) return '/login'
   if (route.path.split('/')[1] === 'contractor-intelligence') return '/login'
-  if (route.path === '/' || route.name === 'find-a-job') return '/login'
+  if (route.path === '/') return '/login'
+  if (route.name === 'find-a-job' || route.path === '/applications') return '/login/engineer'
   if (!isHiringPath(route.path)) return
   if (['login', 'jobs-account', 'jobs-reset-password', 'employers-post-a-role'].includes(String(route.name))) return
-  return '/login'
+  return route.path.startsWith('/employers') ? '/login/employer' : '/login/engineer'
 })
 </script>
 

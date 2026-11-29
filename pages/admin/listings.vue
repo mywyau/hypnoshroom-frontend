@@ -8,7 +8,7 @@ usePageSeo({ title: 'Listing approvals | Hypnoshroom', description: 'Review empl
   <section class="page-shell employer-workspace py-12">
     <h1 class="mb-6 font-display text-4xl">Listing approvals</h1>
     <ClientOnly v-if="enabled">
-      <AccountAccess audience="general" v-slot="{ user }">
+      <AccountAccess v-slot="{ user }">
         <ListingReviewQueue v-if="user.app_metadata.listing_admin === true" :key="user.id" />
         <p v-else>Listing administrator access is required.</p>
       </AccountAccess>

@@ -208,7 +208,11 @@ In the employer workspace, open **View applications** on the listing to read mes
 
 ### Account settings and deletion
 
-Job seekers and employers sign in at `/login`. Older `/jobs/account` links redirect to sign-in and preserve email confirmation parameters. At `/account`, users can save or clear their optional preferred name and company. The signed-in header uses the preferred name. The posting form manages the company displayed on each listing separately.
+Engineers register at `/signup/engineer`. Recruiters and employers register at `/signup/recruiter`. Engineers sign in at `/login/engineer` and employers or recruiters at `/login/employer`. The general `/login` page lets visitors choose. Engineers land in account settings and recruiters in their listings. Guest applications still support email verification. The account type controls workspace permissions and is separate from the listing administrator claim.
+
+The split-account migration assigns existing employer profiles to the recruiter workspace and existing signed-in applications or saved CVs to the engineer workspace. Accounts with neither choose once in settings. Accounts with both are marked `needs_review` and retain their records while workspace access is paused. After reviewing the records with the owner, a project administrator can reconcile ownership and assign the agreed type in `public.account_types`. Ordinary users cannot update this table.
+
+Older `/jobs/account` links redirect to sign-in and preserve email confirmation parameters. At `/account`, users can save or clear their optional preferred name and company. The signed-in header uses the preferred name. The posting form manages the company displayed on each listing separately.
 
 To delete an account, open `/account`, select **Delete account**, enter the account email and choose **Permanently delete account**. Supabase deletes the sign-in account, its profile details, its employer profile if present, and **every listing owned by that account** in one transaction. This includes drafts, pending submissions, published, closed and expired listings, including roles posted for clients. Other users keep their listings even when they use the same company name. After deletion, the app signs out the current browser.
 

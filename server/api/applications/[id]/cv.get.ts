@@ -2,7 +2,7 @@ import { cvTypes, type CvExtension } from '../../../../domain/applications/cv'
 
 export default defineEventHandler(async event => {
   const db = applicationRequest(event)
-  const identity = await applicationIdentity(event, db)
+  const identity = await applicationIdentity(event, db, 'recruiter')
   const id = applicationId(getRouterParam(event, 'id'))
   if (!identity.id) throw createError({ statusCode: 403 })
   const { data } = await db.from('role_applications').select('id,cv_extension,employer_contracts!inner(owner_id)')

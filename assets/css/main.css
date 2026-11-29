@@ -46,6 +46,12 @@
   .employer-workspace .action { @apply rounded-full bg-ink px-5 py-2 font-semibold text-white disabled:opacity-60; }
   .employer-workspace .link { @apply text-moss underline disabled:opacity-60; }
 
+  .employer-signin .action { @apply bg-plum hover:brightness-90; }
+  .employer-signin .link, .employer-signin .password-toggle { @apply text-plum; }
+  .employer-signin .password-toggle:hover { @apply bg-plum/10; }
+  .employer-signin input:not([type="checkbox"]) { @apply border-plum/70; }
+  .employer-signin :focus-visible { @apply ring-plum ring-offset-paper; }
+
   select.inset-select {
     @apply appearance-none pr-10;
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23242620' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");

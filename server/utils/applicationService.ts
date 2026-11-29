@@ -39,11 +39,13 @@ export function applicationEmail(value: unknown) {
   return value.trim().toLowerCase()
 }
 
-export async function applicationIdentity(event: H3Event, db: ReturnType<typeof applicationService>) {
+export async function applicationIdentity(event: H3Event, db: ReturnType<typeof applicationService>, required: 'engineer' | 'recruiter' = 'engineer') {
   const authorization = getHeader(event, 'authorization')
   if (authorization?.startsWith('Bearer ')) {
     const { data, error } = await db.auth.getUser(authorization.slice(7))
     if (!error && data.user?.email && data.user.email_confirmed_at) {
+      const { data: account } = await db.from('account_types').select('kind').eq('user_id', data.user.id).maybeSingle().throwOnError()
+      if (account?.kind !== required) throw createError({ statusCode: 403, statusMessage: required === 'engineer' ? 'An engineer account is required.' : 'A recruiter account is required.' })
       return { id: data.user.id, email: data.user.email.toLowerCase() }
     }
   } else {

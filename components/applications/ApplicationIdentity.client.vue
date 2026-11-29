@@ -1,5 +1,6 @@
 <script setup lang="ts">
 const { user, guest, email, failure } = useApplicationIdentity()
+const { kind } = useAccountType()
 const config = useRuntimeConfig().public
 const configured = Boolean(config.employerSupabaseUrl && config.employerSupabaseKey)
 watch(user, current => { if (current) guest.value = null }, { immediate: true })
@@ -44,6 +45,8 @@ function changeEmail() {
 <template>
   <p v-if="!configured">Applications are unavailable in this environment.</p>
   <div v-else-if="user === undefined"><p role="status">Loading application options…</p></div>
+  <p v-else-if="user && !kind" role="status">Loading your workspace…</p>
+  <p v-else-if="user && kind !== 'engineer'">Signed-in applications require an engineer account. <NuxtLink to="/account" class="link">Go to your account</NuxtLink></p>
   <div v-else-if="email" :key="email">
     <p class="mb-4 break-words text-sm">Verified email · {{ email }}
       <button v-if="guest && !user" type="button" class="link ml-2" @click="changeEmail">Change email</button>

@@ -2,8 +2,9 @@
 import { postingPlans } from '~/domain/employers/pricing'
 
 const user = useAccountUser()
+const { kind } = useAccountType()
 const currentPlanId = computed(() => {
-  if (!user.value) return null
+  if (!user.value || kind.value !== 'recruiter') return null
   const assignedPlan = user.value.app_metadata.posting_plan
   return postingPlans.find(plan => plan.id === assignedPlan)?.id ?? 'free'
 })

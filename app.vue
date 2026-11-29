@@ -5,6 +5,8 @@ import { isHiringPath } from '~/domain/employers/routes'
 
 const showLaunchStatus = !import.meta.dev
 const user = useAccountUser()
+const { refresh: refreshAccountType } = useAccountType()
+if (import.meta.client && import.meta.dev) watch(() => user.value?.id, refreshAccountType, { immediate: true })
 const sidebar = useSectionSidebar()
 const sidebarCollapsed = useCookie<boolean>('sidebar-collapsed', { sameSite: 'lax', maxAge: 60 * 60 * 24 * 365 })
 const sidebarToggleLabel = computed(() => sidebarCollapsed.value ? 'Expand sidebar' : 'Collapse sidebar')
